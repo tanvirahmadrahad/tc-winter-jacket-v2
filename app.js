@@ -18,15 +18,24 @@ function calc() {
   document.getElementById('sBtn').textContent = `অর্ডার কনফার্ম করুন — ${fmt(tot)}`;
 }
 
-// Flip / Reverse toggle on the 3 product cards
+// Flip / Reverse & Model View toggle on the 3 product cards
 document.querySelectorAll('#productCards .p-card').forEach(card => {
   const img = card.querySelector('img');
-  const btn = card.querySelector('.flip-btn');
-  let flipped = false;
-  btn.addEventListener('click', () => {
-    flipped = !flipped;
-    img.src = flipped ? img.dataset.alt : img.dataset.front;
-  });
+  const flipBtn = card.querySelector('.flip-btn');
+  const modelBtn = card.querySelector('.model-btn');
+  let mode = 'front';
+  if (flipBtn) {
+    flipBtn.addEventListener('click', () => {
+      mode = mode === 'alt' ? 'front' : 'alt';
+      img.src = mode === 'alt' ? img.dataset.alt : img.dataset.front;
+    });
+  }
+  if (modelBtn && img.dataset.model) {
+    modelBtn.addEventListener('click', () => {
+      mode = mode === 'model' ? 'front' : 'model';
+      img.src = mode === 'model' ? img.dataset.model : img.dataset.front;
+    });
+  }
 });
 
 // Select product from card -> scroll to #order and set qty 1
