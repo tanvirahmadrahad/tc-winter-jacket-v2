@@ -1,4 +1,6 @@
-const fmt = n => '৳ ' + n.toLocaleString('en-US');
+const fmt = n => '৳ ' + Number(n).toLocaleString('bn-BD');
+window.v2HasCustomQty = false;
+
 function calc() {
   let q = 0, sub = 0;
   document.querySelectorAll('#varList .var-row').forEach(r => {
@@ -10,45 +12,88 @@ function calc() {
   const disc = q >= 2 ? 200 : 0;
   const del = q > 0 ? parseInt(document.querySelector('input[name="del"]:checked').value, 10) : 0;
   const tot = Math.max(0, sub - disc + del);
-  document.getElementById('sQty').textContent = q;
+  document.getElementById('sQty').textContent = q.toLocaleString('bn-BD');
   document.getElementById('sSub').textContent = fmt(sub);
   document.getElementById('sDiscRow').style.display = disc ? 'flex' : 'none';
   document.getElementById('sDel').textContent = fmt(del);
   document.getElementById('sTot').textContent = fmt(tot);
   document.getElementById('sBtn').textContent = `অর্ডার কনফার্ম করুন — ${fmt(tot)}`;
+
+  const stickyPrice = document.getElementById('v2StickyPrice');
+  if (stickyPrice) stickyPrice.textContent = q > 0 ? fmt(tot) : '৳ ২,২০০';
+
+  const nudgeEl = document.getElementById('comboNudge');
+  if (nudgeEl) {
+    if (q >= 2) {
+      nudgeEl.className = 'combo-nudge applied';
+      nudgeEl.textContent = '🎉 অভিনন্দন! ২+ জ্যাকেট নেওয়ায় ৳ ২০০ কম্বো ডিসকাউন্ট অ্যাপ্লাই হয়েছে!';
+    } else if (q === 1) {
+      nudgeEl.className = 'combo-nudge';
+      nudgeEl.textContent = '🔥 আর মাত্র ১টি জ্যাকেট যোগ করলেই পাচ্ছেন ৳ ২০০ কম্বো ডিসকাউন্ট!';
+    } else {
+      nudgeEl.className = 'combo-nudge';
+      nudgeEl.textContent = 'কম্বো অফার: ২+ জ্যাকেট একসাথে নিলেই ৳ ২০০ ডিসকাউন্ট!';
+    }
+  }
 }
 
 // Flip / Reverse & Model View toggle on the 3 product cards
 document.querySelectorAll('#productCards .p-card').forEach(card => {
   const img = card.querySelector('img');
+  const badge = card.querySelector('.p-view-badge');
   const flipBtn = card.querySelector('.flip-btn');
   const modelBtn = card.querySelector('.model-btn');
+  const titleText = card.querySelector('h3')?.textContent || '';
   let mode = 'front';
+
+  function applyCardView(nextMode) {
+    mode = nextMode;
+    if (mode === 'alt') {
+      img.src = img.dataset.alt;
+      flipBtn?.classList.add('is-active');
+      modelBtn?.classList.remove('is-active');
+      if (badge) badge.textContent = titleText.includes('White') ? 'Full Back View' : 'Reverse Black Side';
+    } else if (mode === 'model') {
+      img.src = img.dataset.model;
+      modelBtn?.classList.add('is-active');
+      flipBtn?.classList.remove('is-active');
+      if (badge) badge.textContent = 'Model View';
+    } else {
+      img.src = img.dataset.front;
+      flipBtn?.classList.remove('is-active');
+      modelBtn?.classList.remove('is-active');
+      if (badge) badge.textContent = '3D Front View';
+    }
+  }
+
   if (flipBtn) {
-    flipBtn.addEventListener('click', () => {
-      mode = mode === 'alt' ? 'front' : 'alt';
-      img.src = mode === 'alt' ? img.dataset.alt : img.dataset.front;
-    });
+    flipBtn.addEventListener('click', () => applyCardView(mode === 'alt' ? 'front' : 'alt'));
   }
   if (modelBtn && img.dataset.model) {
-    modelBtn.addEventListener('click', () => {
-      mode = mode === 'model' ? 'front' : 'model';
-      img.src = mode === 'model' ? img.dataset.model : img.dataset.front;
-    });
+    modelBtn.addEventListener('click', () => applyCardView(mode === 'model' ? 'front' : 'model'));
   }
 });
 
-// Select product from card -> scroll to #order and set qty 1
+// Select product from card -> switch exclusive when untouched default, else ensure included
 document.querySelectorAll('.select-prod').forEach(link => {
   link.addEventListener('click', () => {
     const id = link.dataset.id;
+    let pickedName = id;
     document.querySelectorAll('#varList .var-row').forEach(r => {
-      if (r.dataset.id === id) {
-        const v = r.querySelector('.q-v');
-        if (parseInt(v.textContent, 10) === 0) v.textContent = '1';
+      const v = r.querySelector('.q-v');
+      if (r.dataset.id === id) pickedName = r.querySelector('.vr-info strong')?.textContent?.trim() || id;
+      if (!window.v2HasCustomQty) {
+        v.textContent = r.dataset.id === id ? '1' : '0';
+      } else if (r.dataset.id === id && parseInt(v.textContent, 10) === 0) {
+        v.textContent = '1';
       }
     });
     calc();
+    if (typeof window.syncV2SummaryExternal === 'function') window.syncV2SummaryExternal();
+    document.getElementById('variantErr')?.classList.remove('show');
+    if (typeof window.showV2PickToast === 'function') {
+      window.showV2PickToast(`✓ ${pickedName} সিলেক্ট করা হয়েছে`);
+    }
   });
 });
 
@@ -83,10 +128,12 @@ fillDist('ঢাকা');
 document.querySelectorAll('#varList .var-row').forEach(r => {
   const vEl = r.querySelector('.q-v');
   r.querySelector('.q-m').addEventListener('click', () => {
+    window.v2HasCustomQty = true;
     const c = parseInt(vEl.textContent, 10);
     if (c > 0) { vEl.textContent = c - 1; calc(); }
   });
   r.querySelector('.q-p').addEventListener('click', () => {
+    window.v2HasCustomQty = true;
     vEl.textContent = parseInt(vEl.textContent, 10) + 1; calc();
   });
 });
@@ -152,8 +199,9 @@ document.getElementById('orderForm').addEventListener('submit', e => {
   const discount = totalQty >= 2 ? 200 : 0;
   const delInput = document.querySelector('input[name="del"]:checked');
   const delivery = delInput ? parseInt(delInput.value, 10) : 70;
+  const delEta = delivery === 70 ? 'ঢাকার ভেতরে (২৪–৪৮ ঘণ্টা)' : 'ঢাকার বাইরে (২–৩ দিন)';
   const grandTotal = subtotal - discount + delivery;
-  const totalText = document.getElementById('sTot')?.textContent || `৳ ${grandTotal}`;
+  const totalText = document.getElementById('sTot')?.textContent || fmt(grandTotal);
   const itemSummary = items.map(it => `${it.name} (${it.size} × ${it.qty})`).join(', ');
   const fullAddr = [cust.addr, cust.thana, cust.dist, cust.div].filter(Boolean).join(', ');
   const orderId = `#TC-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -168,21 +216,57 @@ document.getElementById('orderForm').addEventListener('submit', e => {
     });
   }
 
-  const waText = `নতুন অর্ডার ${orderId} (T&C):\nনাম: ${cust.name}\nমোবাইল: ${cust.phone}${cust.altPhone ? ' / ' + cust.altPhone : ''}\nঠিকানা: ${fullAddr}\nঅর্ডার: ${itemSummary}\nসর্বমোট: ${totalText} (COD)${cust.note ? '\nনোট: ' + cust.note : ''}`;
+  const receiptHtml = `
+    <div><strong>অর্ডার আইডি:</strong> ${orderId}</div>
+    <div><strong>ক্রেতা:</strong> ${cust.name} (${cust.phone}${cust.altPhone ? ', বিকল্প: ' + cust.altPhone : ''})</div>
+    <div><strong>ঠিকানা:</strong> ${fullAddr}</div>
+    <div><strong>প্রোডাক্ট:</strong> ${itemSummary}</div>
+    <div><strong>ডেলিভারি:</strong> ${delEta} — ${fmt(delivery)}</div>
+    ${discount > 0 ? `<div><strong>কম্বো ডিসকাউন্ট:</strong> - ${fmt(discount)}</div>` : ''}
+    <div><strong>সর্বমোট (COD):</strong> <strong>${totalText}</strong></div>
+    ${cust.note ? `<div><strong>অর্ডার নোট:</strong> ${cust.note}</div>` : ''}
+  `;
+
+  const waText = [
+    `নতুন অর্ডার ${orderId} (T&C):`,
+    `নাম: ${cust.name}`,
+    `মোবাইল: ${cust.phone}${cust.altPhone ? ' | বিকল্প: ' + cust.altPhone : ''}`,
+    `ঠিকানা: ${fullAddr}`,
+    `অর্ডার: ${itemSummary}`,
+    `সাবটোটাল: ${fmt(subtotal)}`,
+    discount > 0 ? `কম্বো ডিসকাউন্ট: - ${fmt(discount)}` : '',
+    `ডেলিভারি (${delEta}): ${fmt(delivery)}`,
+    `সর্বমোট: ${totalText} (ক্যাশ অন ডেলিভারি)`,
+    cust.note ? `নোট: ${cust.note}` : ''
+  ].filter(Boolean).join('\n');
+
+  const waHref = `https://wa.me/8801773355222?text=${encodeURIComponent(waText)}`;
+  const summaryText = `অর্ডার ${orderId} নিশ্চিত হয়েছে — শীঘ্রই আমাদের টিম কনফার্মেশন কল দেবে।`;
   const modal = document.getElementById('v2ConfirmModal');
   const modalSummary = document.getElementById('v2ModalSummary');
+  const modalReceipt = document.getElementById('v2ReceiptBox');
   const modalWaBtn = document.getElementById('v2ModalWaBtn');
 
   if (modal && modalSummary) {
-    modalSummary.textContent = `অর্ডার ${orderId} — ${cust.name || 'সম্মানিত ক্রেতা'} (${cust.phone}) — ${itemSummary} — সর্বমোট ${totalText} (ক্যাশ অন ডেলিভারি)। শীঘ্রই আমাদের টিম আপনার সাথে যোগাযোগ করবে।`;
-    if (modalWaBtn) modalWaBtn.href = `https://wa.me/8801773355222?text=${encodeURIComponent(waText)}`;
+    modalSummary.textContent = summaryText;
+    if (modalReceipt) modalReceipt.innerHTML = receiptHtml;
+    if (modalWaBtn) modalWaBtn.href = waHref;
+    window.v2LastOrderText = waText;
     modal.style.display = 'flex';
   }
+
+  try {
+    localStorage.setItem('tc_v2_last_order', JSON.stringify({
+      orderId, summaryText, receiptHtml, waText, waHref, total: totalText
+    }));
+    if (typeof window.renderSavedV2Order === 'function') window.renderSavedV2Order();
+  } catch (err) { /* ignore storage errors */ }
 
   e.target.reset();
   if (typeof window.clearV2FieldStates === 'function') window.clearV2FieldStates();
   const firstSel = e.target.querySelector('select:not(.v-size)');
   if (firstSel) firstSel.dispatchEvent(new Event('change'));
+  if (typeof window.resetV2OrderState === 'function') window.resetV2OrderState();
 });
 calc();
 
@@ -311,7 +395,7 @@ window.trackV2MetaEvent = function (eventName, params = {}) {
   stickyBar.className = 'v2-mobile-sticky';
   stickyBar.innerHTML = `
     <div>
-      <div class="v2-msb-price" id="v2StickyPrice">৳ ২,২০০</div>
+      <div class="v2-msb-price" id="v2StickyPrice">৳ ২,২৭০</div>
       <div class="v2-msb-sub">২টি নিলে ৳ ২০০ ছাড় • COD</div>
     </div>
     <a href="#orderForm" class="btn-accent btn-sm">অর্ডার করুন</a>
@@ -327,33 +411,49 @@ window.trackV2MetaEvent = function (eventName, params = {}) {
       <div class="v2-modal-icon">✅</div>
       <h3>আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে!</h3>
       <p id="v2ModalSummary"></p>
+      <div id="v2ReceiptBox" class="receipt-box"></div>
       <div class="v2-modal-actions">
         <a id="v2ModalWaBtn" href="https://wa.me/8801773355222" target="_blank" rel="noopener" class="btn-accent btn-block btn-lg btn-wa-order">💬 WhatsApp-এ অর্ডার কনফার্ম করুন</a>
+        <button type="button" id="v2CopyOrderBtn" class="btn-accent btn-block btn-lg btn-copy-modal">📋 অর্ডার ডিটেইলস কপি করুন</button>
         <button type="button" id="v2CloseModal" class="btn-dark btn-block btn-lg">ঠিক আছে</button>
       </div>
     </div>
   `;
   document.body.appendChild(modal);
 
-  function resetToDefaultSingleWhite() {
+  window.resetV2OrderState = function () {
+    window.v2HasCustomQty = false;
     document.querySelectorAll('#varList .var-row').forEach(row => {
       const isWhite = row.dataset.id === 'white';
       const qv = row.querySelector('.q-v');
       if (qv) qv.textContent = isWhite ? '1' : '0';
+      const sz = row.querySelector('.v-size');
+      if (sz) sz.value = 'L';
       row.classList.toggle('active', isWhite);
     });
     if (typeof calc === 'function') calc();
     syncV2Summary();
-  }
+  };
 
   document.getElementById('v2CloseModal')?.addEventListener('click', () => {
     modal.style.display = 'none';
-    resetToDefaultSingleWhite();
   });
   modal.addEventListener('click', ev => {
     if (ev.target === modal) {
       modal.style.display = 'none';
-      resetToDefaultSingleWhite();
+    }
+  });
+
+  document.getElementById('v2CopyOrderBtn')?.addEventListener('click', async () => {
+    const copyBtn = document.getElementById('v2CopyOrderBtn');
+    const text = window.v2LastOrderText || document.getElementById('v2ReceiptBox')?.innerText || '';
+    if (!text || !copyBtn) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = '✓ অর্ডার ডিটেইলস কপি হয়েছে!';
+      setTimeout(() => { copyBtn.textContent = '📋 অর্ডার ডিটেইলস কপি করুন'; }, 2200);
+    } catch (e) {
+      copyBtn.textContent = '✓ কপি করতে টেক্সট সিলেক্ট করুন';
     }
   });
 
@@ -558,20 +658,84 @@ window.trackV2MetaEvent = function (eventName, params = {}) {
     }
   });
 
+  window.syncV2SummaryExternal = syncV2Summary;
+
   document.getElementById('waOrderBtn')?.addEventListener('click', () => {
-    const { items, totalQty } = getV2SelectedItems();
+    if (typeof window.validateV2OrderForm === 'function' && !window.validateV2OrderForm()) return;
+    const { items, totalQty, subtotal } = getV2SelectedItems();
     if (totalQty < 1) {
       checkV2VariantQty(true);
       return;
     }
     const cust = form ? collectV2Customer(form) : { name: '', phone: '', altPhone: '', div: '', dist: '', thana: '', addr: '', note: '' };
     const itemSummary = items.map(it => `${it.name} (${it.size} × ${it.qty})`).join(', ');
-    const fullAddr = [cust.addr, cust.thana, cust.dist, cust.div].filter(Boolean).join(', ') || 'উল্লেখ করা হয়নি';
-    const totalText = document.getElementById('sTot')?.textContent || '৳ ২,২৭০';
-    window.trackV2MetaEvent('InitiateCheckout', { currency: 'BDT', num_items: totalQty });
-    const msg = `নতুন অর্ডার (T&C):\nনাম: ${cust.name || 'সম্মানিত ক্রেতা'}\nমোবাইল: ${cust.phone || 'উল্লেখ করা হয়নি'}\nঠিকানা: ${fullAddr}\nপ্রোডাক্ট: ${itemSummary}\nসর্বমোট: ${totalText} (COD)${cust.note ? '\nনোট: ' + cust.note : ''}`;
+    const fullAddr = [cust.addr, cust.thana, cust.dist, cust.div].filter(Boolean).join(', ');
+    const discount = totalQty >= 2 ? 200 : 0;
+    const delivery = parseInt(document.querySelector('input[name="del"]:checked')?.value || '70', 10);
+    const delEta = delivery === 70 ? 'ঢাকার ভেতরে (২৪–৪৮ ঘণ্টা)' : 'ঢাকার বাইরে (২–৩ দিন)';
+    const grandTotal = subtotal - discount + delivery;
+    const totalText = document.getElementById('sTot')?.textContent || formatBn(grandTotal);
+    window.trackV2MetaEvent('InitiateCheckout', { currency: 'BDT', value: grandTotal, num_items: totalQty });
+    const msg = [
+      `নতুন অর্ডার (T&C):`,
+      `নাম: ${cust.name}`,
+      `মোবাইল: ${cust.phone}${cust.altPhone ? ' | বিকল্প: ' + cust.altPhone : ''}`,
+      `ঠিকানা: ${fullAddr}`,
+      `প্রোডাক্ট: ${itemSummary}`,
+      `সাবটোটাল: ${formatBn(subtotal)}`,
+      discount > 0 ? `কম্বো ডিসকাউন্ট: - ${formatBn(discount)}` : '',
+      `ডেলিভারি (${delEta}): ${formatBn(delivery)}`,
+      `সর্বমোট: ${totalText} (ক্যাশ অন ডেলিভারি)`,
+      cust.note ? `নোট: ${cust.note}` : ''
+    ].filter(Boolean).join('\n');
     window.open(`https://wa.me/8801773355222?text=${encodeURIComponent(msg)}`, '_blank');
   });
+
+  // Saved Order Receipt Banner
+  window.renderSavedV2Order = function () {
+    const wrap = document.getElementById('savedOrderWrap');
+    if (!wrap) return;
+    try {
+      const raw = localStorage.getItem('tc_v2_last_order');
+      if (!raw) { wrap.style.display = 'none'; return; }
+      const saved = JSON.parse(raw);
+      wrap.innerHTML = `<span>📦 আপনার সর্বশেষ অর্ডার <strong>${saved.orderId}</strong> (${saved.total}) সংরক্ষিত আছে</span><button type="button" id="reopenV2LastOrderBtn">রিসিপ্ট দেখুন</button>`;
+      wrap.style.display = 'flex';
+      document.getElementById('reopenV2LastOrderBtn')?.addEventListener('click', () => {
+        const ms = document.getElementById('v2ModalSummary');
+        const rb = document.getElementById('v2ReceiptBox');
+        const wb = document.getElementById('v2ModalWaBtn');
+        if (ms) ms.textContent = saved.summaryText;
+        if (rb) rb.innerHTML = saved.receiptHtml;
+        if (wb) wb.href = saved.waHref;
+        window.v2LastOrderText = saved.waText;
+        modal.style.display = 'flex';
+      });
+    } catch (e) { wrap.style.display = 'none'; }
+  };
+  window.renderSavedV2Order();
+
+  // Toast when picking a card CTA
+  const pickToast = document.createElement('div');
+  pickToast.className = 'toast-pick';
+  document.body.appendChild(pickToast);
+  let pickTimer = null;
+  window.showV2PickToast = function (msg) {
+    pickToast.textContent = msg;
+    pickToast.style.display = 'block';
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(() => { pickToast.style.display = 'none'; }, 2400);
+  };
+
+  // Auto-hide mobile sticky bar when #orderForm is visible in viewport
+  if (form && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      const inView = entries[0]?.isIntersecting;
+      stickyBar.classList.toggle('hide-sticky', !!inView);
+      document.body.classList.toggle('sticky-hidden', !!inView);
+    }, { threshold: 0.08 });
+    io.observe(form);
+  }
 
   syncV2Summary();
 })();

@@ -43,6 +43,7 @@
         <div class="p-card">
           <div class="p-badge">QUILTED INSIDE</div>
           <div class="p-img-wrap">
+            <span class="p-view-badge">3D Front View</span>
             <img src="assets/studio3d_white.png" data-front="assets/studio3d_white.png" data-alt="assets/white_back_3d.jpg" data-model="assets/model_white.jpg" alt="White BOSS" />
           </div>
           <div class="card-toggles">
@@ -58,6 +59,7 @@
         <div class="p-card featured">
           <div class="p-badge gold">2-IN-1 REVERSIBLE TWIN</div>
           <div class="p-img-wrap">
+            <span class="p-view-badge">3D Front View</span>
             <img src="assets/studio3d_beige.png" data-front="assets/studio3d_beige.png" data-alt="assets/studio3d_black.png" data-model="assets/model_beige.jpg" alt="Beige Twin" />
           </div>
           <div class="card-toggles">
@@ -73,6 +75,7 @@
         <div class="p-card">
           <div class="p-badge gold">2-IN-1 REVERSIBLE TWIN</div>
           <div class="p-img-wrap">
+            <span class="p-view-badge">3D Front View</span>
             <img src="assets/studio3d_olive.png" data-front="assets/studio3d_olive.png" data-alt="assets/studio3d_black.png" data-model="assets/model_olive.jpg" alt="Olive Twin" />
           </div>
           <div class="card-toggles">
@@ -223,8 +226,11 @@
           <p>২টি জ্যাকেট একসাথে অর্ডার করলে ৳ ২০০ ডিসকাউন্ট!</p>
         </div>
 
+        <div id="savedOrderWrap" class="saved-order-pill"></div>
+
         <form id="orderForm" class="order-grid" novalidate>
           <div>
+            <div class="size-quick-hint">📏 সাইজ গাইড: <strong>M</strong> (52–62kg) • <strong>L</strong> (63–72kg) • <strong>XL</strong> (73–82kg) • <strong>2XL</strong> (83–92kg) • <strong>3XL</strong> (93–102kg)</div>
             <div class="var-list" id="varList">
               <div class="var-row active" data-id="white" data-price="2200">
                 <img src="assets/studio3d_white.png" alt="White" />
@@ -264,6 +270,7 @@
               </div>
             </div>
             <div class="variant-err" id="variantErr">অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।</div>
+            <div class="combo-nudge" id="comboNudge">🔥 আর মাত্র ১টি জ্যাকেট যোগ করলেই পাচ্ছেন ৳ ২০০ কম্বো ডিসকাউন্ট!</div>
 
             <div class="sizes">
               <label><input type="radio" name="size" value="M" /><span>M</span></label>
@@ -275,33 +282,43 @@
 
             <div class="f-grid">
               <div class="field-wrap">
-                <input type="text" id="custName" placeholder="আপনার নাম *" />
+                <label class="field-lbl" for="custName">আপনার নাম *</label>
+                <input type="text" id="custName" placeholder="যেমন: তানভীর আহমেদ" />
                 <div class="field-msg" id="errCustName"></div>
               </div>
               <div class="field-wrap">
-                <input type="tel" id="custPhone" placeholder="মোবাইল নম্বর (01XXXXXXXXX) *" />
+                <label class="field-lbl" for="custPhone">মোবাইল নম্বর *</label>
+                <input type="tel" id="custPhone" placeholder="01XXXXXXXXX" />
                 <div class="field-msg" id="errCustPhone"></div>
               </div>
               <div class="field-wrap">
+                <label class="field-lbl" for="custDiv">বিভাগ (Division) *</label>
                 <select id="custDiv"></select>
               </div>
               <div class="field-wrap">
+                <label class="field-lbl" for="custDist">জেলা (District) *</label>
                 <select id="custDist"></select>
               </div>
               <div class="field-wrap">
-                <input type="text" id="custThana" placeholder="উপজেলা / থানা *" />
+                <label class="field-lbl" for="custThana">উপজেলা / থানা *</label>
+                <input type="text" id="custThana" placeholder="যেমন: মিরপুর / বগুড়া সদর" />
                 <div class="field-msg" id="errCustThana"></div>
               </div>
               <div class="field-wrap">
-                <input type="tel" id="custAlt" placeholder="বিকল্প মোবাইল (অপশনাল)" />
+                <label class="field-lbl" for="custAlt">বিকল্প মোবাইল (অপশনাল)</label>
+                <input type="tel" id="custAlt" placeholder="01XXXXXXXXX" />
                 <div class="field-msg" id="errCustAlt"></div>
               </div>
             </div>
             <div class="field-wrap">
-              <textarea id="custAddr" rows="2" placeholder="বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) *"></textarea>
+              <label class="field-lbl" for="custAddr">বিস্তারিত ঠিকানা *</label>
+              <textarea id="custAddr" rows="2" placeholder="বাসা নং, রোড নং, এলাকা"></textarea>
               <div class="field-msg" id="errCustAddr"></div>
             </div>
-            <input type="text" id="custNote" placeholder="অর্ডার নোট (অপশনাল)" class="mt-sm" />
+            <div class="field-wrap mt-sm">
+              <label class="field-lbl" for="custNote">অর্ডার নোট (অপশনাল)</label>
+              <input type="text" id="custNote" placeholder="যেমন: কল দিয়ে ডেলিভারি দিবেন" />
+            </div>
           </div>
 
           <div class="sum-panel">
@@ -310,11 +327,11 @@
               <div><span>White BOSS Edition (L × 1)</span><strong>৳ ২,২০০</strong></div>
             </div>
             <div class="del-box">
-              <label><input type="radio" name="del" value="70" checked /><span>ঢাকার ভেতরে</span><strong>৳ ৭০</strong></label>
-              <label><input type="radio" name="del" value="120" /><span>ঢাকার বাইরে</span><strong>৳ ১২০</strong></label>
+              <label><input type="radio" name="del" value="70" checked /><span>ঢাকার ভেতরে (২৪–৪৮ ঘণ্টা)</span><strong>৳ ৭০</strong></label>
+              <label><input type="radio" name="del" value="120" /><span>ঢাকার বাইরে (২–৩ দিন)</span><strong>৳ ১২০</strong></label>
             </div>
             <div class="sum-lines">
-              <div><span>সাবটোটাল (<span id="sQty">1</span>টি)</span><span id="sSub">৳ ২,২০০</span></div>
+              <div><span>সাবটোটাল (<span id="sQty">১</span>টি)</span><span id="sSub">৳ ২,২০০</span></div>
               <div id="sDiscRow" class="disc" style="display:none;"><span>কম্বো ডিসকাউন্ট</span><span>- ৳ ২০০</span></div>
               <div><span>ডেলিভারি</span><span id="sDel">৳ ৭০</span></div>
               <div class="tot"><span>সর্বমোট</span><span id="sTot">৳ ২,২৭০</span></div>
