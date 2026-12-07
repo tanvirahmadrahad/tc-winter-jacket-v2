@@ -167,7 +167,7 @@ function getV2SelectedItems() {
 function collectV2Customer(form) {
   const nameEl = document.getElementById('custName') || form.querySelector('input[type="text"]');
   const phoneEl = document.getElementById('custPhone');
-  const altEl = document.getElementById('custAltPhone') || form.querySelector('input[placeholder*="বিকল্প"]');
+  const altEl = document.getElementById('custAlt') || document.getElementById('custAltPhone') || form.querySelector('input[placeholder*="বিকল্প"]');
   const thanaEl = document.getElementById('custThana') || form.querySelector('input[placeholder*="উপজেলা"]');
   const addrEl = document.getElementById('custAddr') || form.querySelector('textarea');
   const noteEl = document.getElementById('custNote') || form.querySelector('input[placeholder*="নোট"]');
