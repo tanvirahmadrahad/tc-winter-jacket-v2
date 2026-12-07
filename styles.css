@@ -294,3 +294,59 @@ input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 8px; b
   .var-row select.v-size { padding: 5px 6px; font-size: 12px; }
   .qty button { width: 26px; height: 26px; }
 }
+
+/* Inline Pre-Submit Form Validation */
+.field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.order-card-shell .field-wrap + .field-wrap,
+.f-grid + .field-wrap {
+  margin-top: 2px;
+}
+.field-msg {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  display: none;
+}
+.field-msg.err {
+  display: block;
+  color: #dc2626;
+}
+.field-msg.hint {
+  display: block;
+  color: #b45309;
+}
+.field-msg.ok {
+  display: block;
+  color: #15803d;
+}
+.field-wrap input.is-invalid,
+.field-wrap textarea.is-invalid,
+.field-wrap select.is-invalid {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+.field-wrap input.is-valid,
+.field-wrap textarea.is-valid {
+  border-color: #16a34a !important;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
+}
+.variant-err {
+  margin: -6px 0 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+  display: none;
+}
+.variant-err.show {
+  display: block;
+}

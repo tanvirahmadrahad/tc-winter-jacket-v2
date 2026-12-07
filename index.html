@@ -223,7 +223,7 @@
           <p>২টি জ্যাকেট একসাথে অর্ডার করলে ৳ ২০০ ডিসকাউন্ট!</p>
         </div>
 
-        <form id="orderForm" class="order-grid">
+        <form id="orderForm" class="order-grid" novalidate>
           <div>
             <div class="var-list" id="varList">
               <div class="var-row active" data-id="white" data-price="2200">
@@ -263,6 +263,7 @@
                 <div class="qty"><button type="button" class="q-m">−</button><span class="q-v">0</span><button type="button" class="q-p">+</button></div>
               </div>
             </div>
+            <div class="variant-err" id="variantErr">অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।</div>
 
             <div class="sizes">
               <label><input type="radio" name="size" value="M" /><span>M</span></label>
@@ -273,14 +274,33 @@
             </div>
 
             <div class="f-grid">
-              <input type="text" id="custName" required placeholder="আপনার নাম *" />
-              <input type="tel" id="custPhone" required placeholder="মোবাইল নম্বর (01XXXXXXXXX) *" />
-              <select id="custDiv" required></select>
-              <select id="custDist" required></select>
-              <input type="text" id="custThana" required placeholder="উপজেলা / থানা *" />
-              <input type="tel" id="custAlt" placeholder="বিকল্প মোবাইল (অপশনাল)" />
+              <div class="field-wrap">
+                <input type="text" id="custName" placeholder="আপনার নাম *" />
+                <div class="field-msg" id="errCustName"></div>
+              </div>
+              <div class="field-wrap">
+                <input type="tel" id="custPhone" placeholder="মোবাইল নম্বর (01XXXXXXXXX) *" />
+                <div class="field-msg" id="errCustPhone"></div>
+              </div>
+              <div class="field-wrap">
+                <select id="custDiv"></select>
+              </div>
+              <div class="field-wrap">
+                <select id="custDist"></select>
+              </div>
+              <div class="field-wrap">
+                <input type="text" id="custThana" placeholder="উপজেলা / থানা *" />
+                <div class="field-msg" id="errCustThana"></div>
+              </div>
+              <div class="field-wrap">
+                <input type="tel" id="custAlt" placeholder="বিকল্প মোবাইল (অপশনাল)" />
+                <div class="field-msg" id="errCustAlt"></div>
+              </div>
             </div>
-            <textarea id="custAddr" rows="2" required placeholder="বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) *"></textarea>
+            <div class="field-wrap">
+              <textarea id="custAddr" rows="2" placeholder="বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) *"></textarea>
+              <div class="field-msg" id="errCustAddr"></div>
+            </div>
             <input type="text" id="custNote" placeholder="অর্ডার নোট (অপশনাল)" class="mt-sm" />
           </div>
 

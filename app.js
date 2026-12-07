@@ -143,16 +143,11 @@ function collectV2Customer(form) {
 
 document.getElementById('orderForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (typeof window.validateV2OrderForm === 'function') {
+    if (!window.validateV2OrderForm()) return;
+  }
   const { items, totalQty, subtotal } = getV2SelectedItems();
-  if (totalQty < 1) {
-    document.getElementById('varList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return alert('অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।');
-  }
   const cust = collectV2Customer(e.target);
-  if (!/^01[3-9]\d{8}$/.test(cust.phone)) {
-    document.getElementById('custPhone')?.focus();
-    return alert('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
-  }
 
   const discount = totalQty >= 2 ? 200 : 0;
   const delInput = document.querySelector('input[name="del"]:checked');
@@ -182,11 +177,10 @@ document.getElementById('orderForm').addEventListener('submit', e => {
     modalSummary.textContent = `অর্ডার ${orderId} — ${cust.name || 'সম্মানিত ক্রেতা'} (${cust.phone}) — ${itemSummary} — সর্বমোট ${totalText} (ক্যাশ অন ডেলিভারি)। শীঘ্রই আমাদের টিম আপনার সাথে যোগাযোগ করবে।`;
     if (modalWaBtn) modalWaBtn.href = `https://wa.me/8801773355222?text=${encodeURIComponent(waText)}`;
     modal.style.display = 'flex';
-  } else {
-    alert(`ধন্যবাদ! আপনার অর্ডার ${orderId} (${totalText}) সফলভাবে গৃহীত হয়েছে।`);
   }
 
   e.target.reset();
+  if (typeof window.clearV2FieldStates === 'function') window.clearV2FieldStates();
   const firstSel = e.target.querySelector('select:not(.v-size)');
   if (firstSel) firstSel.dispatchEvent(new Event('change'));
 });
@@ -386,9 +380,176 @@ window.trackV2MetaEvent = function (eventName, params = {}) {
     }
   }
 
+  function setV2FieldState(inputEl, msgEl, state, text) {
+    if (!inputEl || !msgEl) return;
+    inputEl.classList.remove('is-invalid', 'is-valid');
+    msgEl.className = 'field-msg';
+    msgEl.textContent = text || '';
+    if (state === 'err') {
+      inputEl.classList.add('is-invalid');
+      msgEl.classList.add('err');
+    } else if (state === 'hint') {
+      msgEl.classList.add('hint');
+    } else if (state === 'ok') {
+      inputEl.classList.add('is-valid');
+      msgEl.classList.add('ok');
+    }
+  }
+
+  function checkV2VariantQty(scrollOnError) {
+    const { totalQty } = getV2SelectedItems();
+    const errEl = document.getElementById('variantErr');
+    if (errEl) {
+      errEl.classList.toggle('show', totalQty < 1);
+      if (totalQty < 1 && scrollOnError) {
+        document.getElementById('varList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    return totalQty >= 1;
+  }
+
+  function validateV2PhoneInput(inputId, msgId, required, mode) {
+    const el = document.getElementById(inputId);
+    const msgEl = document.getElementById(msgId);
+    if (!el || !msgEl) return true;
+    const raw = el.value.trim();
+    const v = normalizeV2Phone(raw);
+    const isTransientIntl = mode === 'input' && (raw === '+' || raw === '+8' || raw === '+88' || raw === '8' || raw === '88');
+
+    if (!v) {
+      if (required && mode !== 'input') {
+        setV2FieldState(el, msgEl, 'err', 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)');
+        return false;
+      }
+      setV2FieldState(el, msgEl, '', '');
+      return !required;
+    }
+
+    if (isTransientIntl) {
+      setV2FieldState(el, msgEl, 'hint', 'বাকি নম্বর লিখুন (01 দিয়ে শুরু করে মোট ১১ ডিজিট)');
+      return false;
+    }
+
+    if (/[^0-9]/.test(v)) {
+      setV2FieldState(el, msgEl, 'err', 'শুধুমাত্র ইংরেজি বা বাংলা সংখ্যা ব্যবহার করুন (যেমন: 017XXXXXXXX)');
+      return false;
+    }
+
+    if ((v.length === 1 && v !== '0') || (v.length >= 2 && !/^01[3-9]/.test(v))) {
+      setV2FieldState(el, msgEl, 'err', 'নম্বর 013–019 দিয়ে শুরু হতে হবে (যেমন: 017XXXXXXXX)');
+      return false;
+    }
+
+    if (v.length > 11) {
+      setV2FieldState(el, msgEl, 'err', `১১ ডিজিটের বেশি হয়েছে (${v.length} ডিজিট) — সঠিক ১১ ডিজিট দিন`);
+      return false;
+    }
+
+    if (v.length < 11) {
+      if (mode === 'input') {
+        setV2FieldState(el, msgEl, 'hint', `আরও ${11 - v.length}টি সংখ্যা দিন (মোট ১১ ডিজিট লাগবে)`);
+      } else {
+        setV2FieldState(el, msgEl, 'err', `সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন — আর ${11 - v.length}টি সংখ্যা বাকি`);
+      }
+      return false;
+    }
+
+    setV2FieldState(el, msgEl, 'ok', `✓ সঠিক মোবাইল নম্বর (${v})`);
+    return true;
+  }
+
+  function validateV2Text(inputId, msgId, minLen, errText, mode) {
+    const el = document.getElementById(inputId);
+    const msgEl = document.getElementById(msgId);
+    if (!el || !msgEl) return true;
+    const val = el.value.trim();
+    if (val.length >= minLen) {
+      setV2FieldState(el, msgEl, 'ok', '');
+      msgEl.className = 'field-msg';
+      return true;
+    }
+    if (mode === 'input' && val.length === 0) {
+      setV2FieldState(el, msgEl, '', '');
+      return false;
+    }
+    if (mode !== 'input') {
+      setV2FieldState(el, msgEl, 'err', errText);
+    }
+    return false;
+  }
+
+  window.clearV2FieldStates = function () {
+    document.querySelectorAll('#orderForm .field-msg').forEach(m => {
+      m.className = 'field-msg';
+      m.textContent = '';
+    });
+    document.querySelectorAll('#orderForm .is-valid, #orderForm .is-invalid').forEach(el => {
+      el.classList.remove('is-valid', 'is-invalid');
+    });
+    document.getElementById('variantErr')?.classList.remove('show');
+  };
+
+  window.validateV2OrderForm = function () {
+    const okQty = checkV2VariantQty(false);
+    const okName = validateV2Text('custName', 'errCustName', 2, 'অনুগ্রহ করে আপনার নাম লিখুন', 'submit');
+    const okPhone = validateV2PhoneInput('custPhone', 'errCustPhone', true, 'submit');
+    const okThana = validateV2Text('custThana', 'errCustThana', 2, 'উপজেলা বা থানার নাম লিখুন', 'submit');
+    const okAlt = validateV2PhoneInput('custAlt', 'errCustAlt', false, 'submit');
+    const okAddr = validateV2Text('custAddr', 'errCustAddr', 4, 'বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) লিখুন', 'submit');
+
+    const firstInvalid =
+      (!okQty && document.getElementById('variantErr')) ||
+      (!okName && document.getElementById('custName')) ||
+      (!okPhone && document.getElementById('custPhone')) ||
+      (!okThana && document.getElementById('custThana')) ||
+      (!okAlt && document.getElementById('custAlt')) ||
+      (!okAddr && document.getElementById('custAddr'));
+
+    if (firstInvalid) {
+      firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (typeof firstInvalid.focus === 'function' && firstInvalid !== document.getElementById('variantErr')) {
+        firstInvalid.focus();
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const v2NameEl = document.getElementById('custName');
+  const v2PhoneEl = document.getElementById('custPhone');
+  const v2AltEl = document.getElementById('custAlt');
+  const v2ThanaEl = document.getElementById('custThana');
+  const v2AddrEl = document.getElementById('custAddr');
+
+  v2NameEl?.addEventListener('blur', () => validateV2Text('custName', 'errCustName', 2, 'অনুগ্রহ করে আপনার নাম লিখুন', 'blur'));
+  v2NameEl?.addEventListener('input', () => validateV2Text('custName', 'errCustName', 2, 'অনুগ্রহ করে আপনার নাম লিখুন', 'input'));
+
+  v2PhoneEl?.addEventListener('input', () => validateV2PhoneInput('custPhone', 'errCustPhone', true, 'input'));
+  v2PhoneEl?.addEventListener('blur', () => {
+    const cleaned = normalizeV2Phone(v2PhoneEl.value);
+    if (cleaned !== v2PhoneEl.value && /^01\d*$/.test(cleaned)) v2PhoneEl.value = cleaned;
+    validateV2PhoneInput('custPhone', 'errCustPhone', true, 'blur');
+  });
+
+  v2AltEl?.addEventListener('input', () => validateV2PhoneInput('custAlt', 'errCustAlt', false, 'input'));
+  v2AltEl?.addEventListener('blur', () => {
+    const cleaned = normalizeV2Phone(v2AltEl.value);
+    if (cleaned !== v2AltEl.value && /^01\d*$/.test(cleaned)) v2AltEl.value = cleaned;
+    validateV2PhoneInput('custAlt', 'errCustAlt', false, 'blur');
+  });
+
+  v2ThanaEl?.addEventListener('blur', () => validateV2Text('custThana', 'errCustThana', 2, 'উপজেলা বা থানার নাম লিখুন', 'blur'));
+  v2ThanaEl?.addEventListener('input', () => validateV2Text('custThana', 'errCustThana', 2, 'উপজেলা বা থানার নাম লিখুন', 'input'));
+
+  v2AddrEl?.addEventListener('blur', () => validateV2Text('custAddr', 'errCustAddr', 4, 'বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) লিখুন', 'blur'));
+  v2AddrEl?.addEventListener('input', () => validateV2Text('custAddr', 'errCustAddr', 4, 'বিস্তারিত ঠিকানা (বাসা, রোড, এলাকা) লিখুন', 'input'));
+
   document.addEventListener('click', ev => {
     if (ev.target.closest('.q-p, .q-m, .select-prod, .del-box label')) {
-      setTimeout(syncV2Summary, 0);
+      setTimeout(() => {
+        syncV2Summary();
+        checkV2VariantQty(false);
+      }, 0);
     }
   });
   document.addEventListener('change', ev => {
@@ -400,7 +561,8 @@ window.trackV2MetaEvent = function (eventName, params = {}) {
   document.getElementById('waOrderBtn')?.addEventListener('click', () => {
     const { items, totalQty } = getV2SelectedItems();
     if (totalQty < 1) {
-      return alert('অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।');
+      checkV2VariantQty(true);
+      return;
     }
     const cust = form ? collectV2Customer(form) : { name: '', phone: '', altPhone: '', div: '', dist: '', thana: '', addr: '', note: '' };
     const itemSummary = items.map(it => `${it.name} (${it.size} × ${it.qty})`).join(', ');
