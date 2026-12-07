@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>T&amp;C — 2-in-1 Reversible &amp; BOSS Winter Collection</title>
+  <meta name="description" content="T&amp;C Trend &amp; Comfort — প্রিমিয়াম ২-ইন-১ রিভার্সিবল ও White BOSS উইন্টার জ্যাকেট। মাত্র ৳২,২০০ (২টি অর্ডারে ৳২০০ ছাড়) • ১০০% ক্যাশ অন ডেলিভারি।" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tc-landing-v2.vercel.app/" />
+  <meta property="og:title" content="T&amp;C — 2-in-1 Reversible &amp; White BOSS Winter Collection" />
+  <meta property="og:description" content="উইন্টার স্পেশাল অফার মাত্র ৳২,২০০! ২টি নিলে ৳২০০ কম্বো ডিসকাউন্ট। সারাদেশে ১০০% ক্যাশ অন ডেলিভারি।" />
+  <meta property="og:image" content="https://tc-landing-v2.vercel.app/assets/model_white.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#1b365d" />
+  <link rel="icon" type="image/png" href="assets/tc-logo.png" />
+  <link rel="apple-touch-icon" href="assets/tc-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -218,17 +228,38 @@
             <div class="var-list" id="varList">
               <div class="var-row active" data-id="white" data-price="2200">
                 <img src="assets/studio3d_white.png" alt="White" />
-                <div class="vr-info"><strong>White BOSS Edition</strong><span>৳ ২,২০০</span></div>
+                <div class="vr-info"><strong>White BOSS Edition</strong><span>৳ ২,২০০ <del class="v-old">৳ ২,৮০০</del></span></div>
+                <select class="v-size" aria-label="White BOSS Size">
+                  <option value="M">M</option>
+                  <option value="L" selected>L</option>
+                  <option value="XL">XL</option>
+                  <option value="2XL">2XL</option>
+                  <option value="3XL">3XL</option>
+                </select>
                 <div class="qty"><button type="button" class="q-m">−</button><span class="q-v">1</span><button type="button" class="q-p">+</button></div>
               </div>
               <div class="var-row" data-id="beige" data-price="2200">
                 <img src="assets/studio3d_beige.png" alt="Beige" />
-                <div class="vr-info"><strong>Beige + Black (2-in-1 Twin)</strong><span>৳ ২,২০০</span></div>
+                <div class="vr-info"><strong>Beige + Black (2-in-1 Twin)</strong><span>৳ ২,২০০ <del class="v-old">৳ ২,৮০০</del></span></div>
+                <select class="v-size" aria-label="Beige Twin Size">
+                  <option value="M">M</option>
+                  <option value="L" selected>L</option>
+                  <option value="XL">XL</option>
+                  <option value="2XL">2XL</option>
+                  <option value="3XL">3XL</option>
+                </select>
                 <div class="qty"><button type="button" class="q-m">−</button><span class="q-v">0</span><button type="button" class="q-p">+</button></div>
               </div>
               <div class="var-row" data-id="olive" data-price="2200">
                 <img src="assets/studio3d_olive.png" alt="Olive" />
-                <div class="vr-info"><strong>Olive + Black (2-in-1 Twin)</strong><span>৳ ২,২০০</span></div>
+                <div class="vr-info"><strong>Olive + Black (2-in-1 Twin)</strong><span>৳ ২,২০০ <del class="v-old">৳ ২,৮০০</del></span></div>
+                <select class="v-size" aria-label="Olive Twin Size">
+                  <option value="M">M</option>
+                  <option value="L" selected>L</option>
+                  <option value="XL">XL</option>
+                  <option value="2XL">2XL</option>
+                  <option value="3XL">3XL</option>
+                </select>
                 <div class="qty"><button type="button" class="q-m">−</button><span class="q-v">0</span><button type="button" class="q-p">+</button></div>
               </div>
             </div>
@@ -255,6 +286,9 @@
 
           <div class="sum-panel">
             <h3>অর্ডার সামারি</h3>
+            <div class="sum-items-list" id="sumItemsList">
+              <div><span>White BOSS Edition (L × 1)</span><strong>৳ ২,২০০</strong></div>
+            </div>
             <div class="del-box">
               <label><input type="radio" name="del" value="70" checked /><span>ঢাকার ভেতরে</span><strong>৳ ৭০</strong></label>
               <label><input type="radio" name="del" value="120" /><span>ঢাকার বাইরে</span><strong>৳ ১২০</strong></label>
@@ -266,6 +300,8 @@
               <div class="tot"><span>সর্বমোট</span><span id="sTot">৳ ২,২৭০</span></div>
             </div>
             <button type="submit" class="btn-accent btn-block btn-lg" id="sBtn">অর্ডার কনফার্ম করুন — ৳ ২,২৭০</button>
+            <button type="button" class="btn-accent btn-block btn-lg btn-wa-order" id="waOrderBtn">💬 WhatsApp-এ অর্ডার পাঠান</button>
+            <div class="trust-mini">✅ ১০০% ক্যাশ অন ডেলিভারি • ৭ দিনের ইজি এক্সচেঞ্জ গ্যারান্টি</div>
           </div>
         </form>
       </div>

@@ -91,12 +91,104 @@ document.querySelectorAll('#varList .var-row').forEach(r => {
   });
 });
 document.querySelectorAll('input[name="del"]').forEach(r => r.addEventListener('change', calc));
+function normalizeV2Phone(raw) {
+  const bnMap = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+  let v = (raw || '').replace(/[০-৯]/g, d => bnMap[d]).replace(/[\s\-()]/g, '');
+  if (v.startsWith('+880')) v = '0' + v.slice(4);
+  else if (v.startsWith('880')) v = '0' + v.slice(3);
+  return v;
+}
+
+function getV2SelectedItems() {
+  const items = [];
+  let totalQty = 0;
+  let subtotal = 0;
+  document.querySelectorAll('#varList .var-row').forEach(row => {
+    const qty = parseInt(row.querySelector('.q-v')?.textContent || '0', 10);
+    const price = parseInt(row.dataset.price || '2200', 10);
+    if (qty > 0) {
+      const name = row.querySelector('.vr-info strong')?.textContent?.trim() || row.dataset.id;
+      const size = row.querySelector('.v-size')?.value || 'L';
+      items.push({ id: row.dataset.id, name, size, qty, price });
+      totalQty += qty;
+      subtotal += qty * price;
+    }
+  });
+  return { items, totalQty, subtotal };
+}
+
+function collectV2Customer(form) {
+  const nameEl = document.getElementById('custName') || form.querySelector('input[type="text"]');
+  const phoneEl = document.getElementById('custPhone');
+  const altEl = document.getElementById('custAltPhone') || form.querySelector('input[placeholder*="বিকল্প"]');
+  const thanaEl = document.getElementById('custThana') || form.querySelector('input[placeholder*="উপজেলা"]');
+  const addrEl = document.getElementById('custAddr') || form.querySelector('textarea');
+  const noteEl = document.getElementById('custNote') || form.querySelector('input[placeholder*="নোট"]');
+  const sels = form.querySelectorAll('select:not(.v-size)');
+  const divVal = sels[0] ? sels[0].value : '';
+  const distVal = sels[1] ? sels[1].value : '';
+  const phone = normalizeV2Phone(phoneEl ? phoneEl.value : '');
+  if (phoneEl && phone !== phoneEl.value) phoneEl.value = phone;
+  return {
+    name: nameEl ? nameEl.value.trim() : '',
+    phone,
+    altPhone: altEl ? normalizeV2Phone(altEl.value) : '',
+    div: divVal,
+    dist: distVal,
+    thana: thanaEl ? thanaEl.value.trim() : '',
+    addr: addrEl ? addrEl.value.trim() : '',
+    note: noteEl ? noteEl.value.trim() : ''
+  };
+}
+
 document.getElementById('orderForm').addEventListener('submit', e => {
   e.preventDefault();
-  const phone = document.getElementById('custPhone').value.trim();
-  if (!/^01[3-9]\d{8}$/.test(phone)) return alert('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।');
-  alert(`ধন্যবাদ! আপনার অর্ডার (${document.getElementById('sTot').textContent}) সফলভাবে গৃহীত হয়েছে।`);
+  const { items, totalQty, subtotal } = getV2SelectedItems();
+  if (totalQty < 1) {
+    document.getElementById('varList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return alert('অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।');
+  }
+  const cust = collectV2Customer(e.target);
+  if (!/^01[3-9]\d{8}$/.test(cust.phone)) {
+    document.getElementById('custPhone')?.focus();
+    return alert('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
+  }
+
+  const discount = totalQty >= 2 ? 200 : 0;
+  const delInput = document.querySelector('input[name="del"]:checked');
+  const delivery = delInput ? parseInt(delInput.value, 10) : 70;
+  const grandTotal = subtotal - discount + delivery;
+  const totalText = document.getElementById('sTot')?.textContent || `৳ ${grandTotal}`;
+  const itemSummary = items.map(it => `${it.name} (${it.size} × ${it.qty})`).join(', ');
+  const fullAddr = [cust.addr, cust.thana, cust.dist, cust.div].filter(Boolean).join(', ');
+  const orderId = `#TC-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  if (typeof window.trackV2MetaEvent === 'function') {
+    window.trackV2MetaEvent('Purchase', {
+      value: grandTotal,
+      currency: 'BDT',
+      num_items: totalQty,
+      content_type: 'product',
+      contents: items.map(it => ({ id: it.id, quantity: it.qty, item_price: it.price }))
+    });
+  }
+
+  const waText = `নতুন অর্ডার ${orderId} (T&C):\nনাম: ${cust.name}\nমোবাইল: ${cust.phone}${cust.altPhone ? ' / ' + cust.altPhone : ''}\nঠিকানা: ${fullAddr}\nঅর্ডার: ${itemSummary}\nসর্বমোট: ${totalText} (COD)${cust.note ? '\nনোট: ' + cust.note : ''}`;
+  const modal = document.getElementById('v2ConfirmModal');
+  const modalSummary = document.getElementById('v2ModalSummary');
+  const modalWaBtn = document.getElementById('v2ModalWaBtn');
+
+  if (modal && modalSummary) {
+    modalSummary.textContent = `অর্ডার ${orderId} — ${cust.name || 'সম্মানিত ক্রেতা'} (${cust.phone}) — ${itemSummary} — সর্বমোট ${totalText} (ক্যাশ অন ডেলিভারি)। শীঘ্রই আমাদের টিম আপনার সাথে যোগাযোগ করবে।`;
+    if (modalWaBtn) modalWaBtn.href = `https://wa.me/8801773355222?text=${encodeURIComponent(waText)}`;
+    modal.style.display = 'flex';
+  } else {
+    alert(`ধন্যবাদ! আপনার অর্ডার ${orderId} (${totalText}) সফলভাবে গৃহীত হয়েছে।`);
+  }
+
   e.target.reset();
+  const firstSel = e.target.querySelector('select:not(.v-size)');
+  if (firstSel) firstSel.dispatchEvent(new Event('change'));
 });
 calc();
 
@@ -148,11 +240,176 @@ document.querySelectorAll('#faqList .faq-q').forEach(btn => {
   });
 })();
 
-// 1-Tap Call Button & Live Order Toast for v2
+// ==========================================
+// META PIXEL & V2 AD-CONVERSION UPGRADES
+// ==========================================
+// এখানে আপনার Meta Pixel ID বসালে অটোমেটিক PageView, ViewContent, InitiateCheckout ও Purchase ট্র্যাক হবে
+const V2_META_PIXEL_ID = '';
+
+(function initV2MetaPixel() {
+  if (!V2_META_PIXEL_ID || typeof window.fbq === 'function') return;
+  !(function (f, b, e, v, n, t, s) {
+    if (f.fbq) return;
+    n = f.fbq = function () {
+      n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+    };
+    if (!f._fbq) f._fbq = n;
+    n.push = n;
+    n.loaded = true;
+    n.version = '2.0';
+    n.queue = [];
+    t = b.createElement(e);
+    t.async = true;
+    t.src = v;
+    s = b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t, s);
+  })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  window.fbq('init', V2_META_PIXEL_ID);
+  window.fbq('track', 'PageView');
+})();
+
+window.trackV2MetaEvent = function (eventName, params = {}) {
+  if (typeof window.fbq === 'function') {
+    window.fbq('track', eventName, params);
+  }
+};
+
+// 1-Tap Call Button, Confirmation Modal, Itemized Summary Sync & Mobile Sticky Bar
 (function initV2Extras() {
+  window.trackV2MetaEvent('ViewContent', {
+    content_name: 'T&C 2-in-1 & BOSS Winter Collection',
+    content_type: 'product_group',
+    value: 2200,
+    currency: 'BDT'
+  });
+
+  // Track InitiateCheckout once user interacts with checkout form
+  const form = document.getElementById('orderForm');
+  let checkoutTracked = false;
+  if (form) {
+    form.addEventListener('focusin', () => {
+      if (!checkoutTracked) {
+        checkoutTracked = true;
+        window.trackV2MetaEvent('InitiateCheckout', { currency: 'BDT', value: 2200 });
+      }
+    }, { once: true });
+  }
+
+  // Blur normalizer on phone inputs
+  const phoneInput = document.getElementById('custPhone');
+  if (phoneInput) {
+    phoneInput.addEventListener('blur', () => {
+      const cleaned = normalizeV2Phone(phoneInput.value);
+      if (cleaned !== phoneInput.value) phoneInput.value = cleaned;
+    });
+  }
+
+  // Responsive Call Button (matches styles.css .call-btn)
   const callBtn = document.createElement('a');
   callBtn.href = 'tel:+8801773355222';
-  callBtn.style.cssText = 'position:fixed;right:20px;bottom:74px;background:#1b365d;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;z-index:150;box-shadow:0 6px 18px rgba(0,0,0,0.2);';
+  callBtn.className = 'call-btn';
+  callBtn.title = 'সরাসরি কল করুন';
   callBtn.textContent = '📞 কল করুন';
   document.body.appendChild(callBtn);
+
+  // Mobile Sticky Bottom Order Bar
+  const stickyBar = document.createElement('div');
+  stickyBar.className = 'v2-mobile-sticky';
+  stickyBar.innerHTML = `
+    <div>
+      <div class="v2-msb-price" id="v2StickyPrice">৳ ২,২০০</div>
+      <div class="v2-msb-sub">২টি নিলে ৳ ২০০ ছাড় • COD</div>
+    </div>
+    <a href="#orderForm" class="btn-accent btn-sm">অর্ডার করুন</a>
+  `;
+  document.body.appendChild(stickyBar);
+
+  // Order Confirmation Modal
+  const modal = document.createElement('div');
+  modal.id = 'v2ConfirmModal';
+  modal.className = 'v2-modal';
+  modal.innerHTML = `
+    <div class="v2-modal-card">
+      <div class="v2-modal-icon">✅</div>
+      <h3>আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে!</h3>
+      <p id="v2ModalSummary"></p>
+      <div class="v2-modal-actions">
+        <a id="v2ModalWaBtn" href="https://wa.me/8801773355222" target="_blank" rel="noopener" class="btn-accent btn-block btn-lg btn-wa-order">💬 WhatsApp-এ অর্ডার কনফার্ম করুন</a>
+        <button type="button" id="v2CloseModal" class="btn-dark btn-block btn-lg">ঠিক আছে</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  function resetToDefaultSingleWhite() {
+    document.querySelectorAll('#varList .var-row').forEach(row => {
+      const isWhite = row.dataset.id === 'white';
+      const qv = row.querySelector('.q-v');
+      if (qv) qv.textContent = isWhite ? '1' : '0';
+      row.classList.toggle('active', isWhite);
+    });
+    if (typeof calc === 'function') calc();
+    syncV2Summary();
+  }
+
+  document.getElementById('v2CloseModal')?.addEventListener('click', () => {
+    modal.style.display = 'none';
+    resetToDefaultSingleWhite();
+  });
+  modal.addEventListener('click', ev => {
+    if (ev.target === modal) {
+      modal.style.display = 'none';
+      resetToDefaultSingleWhite();
+    }
+  });
+
+  function formatBn(n) {
+    return '৳ ' + Number(n).toLocaleString('bn-BD');
+  }
+
+  function syncV2Summary() {
+    const listEl = document.getElementById('sumItemsList');
+    const { items } = getV2SelectedItems();
+    if (listEl) {
+      if (!items.length) {
+        listEl.innerHTML = '<div><span style="color:#b91c1c;">কোনো জ্যাকেট সিলেক্ট করা হয়নি</span><strong>৳ ০</strong></div>';
+      } else {
+        listEl.innerHTML = items
+          .map(it => `<div><span>${it.name} (${it.size} × ${it.qty})</span><strong>${formatBn(it.qty * it.price)}</strong></div>`)
+          .join('');
+      }
+    }
+    const stickyPrice = document.getElementById('v2StickyPrice');
+    const sTot = document.getElementById('sTot');
+    if (stickyPrice && sTot && items.length) {
+      stickyPrice.textContent = sTot.textContent;
+    }
+  }
+
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('.q-p, .q-m, .select-prod, .del-box label')) {
+      setTimeout(syncV2Summary, 0);
+    }
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.matches('.v-size, input[name="del"], select:not(.v-size)')) {
+      setTimeout(syncV2Summary, 0);
+    }
+  });
+
+  document.getElementById('waOrderBtn')?.addEventListener('click', () => {
+    const { items, totalQty } = getV2SelectedItems();
+    if (totalQty < 1) {
+      return alert('অনুগ্রহ করে অন্তত ১টি জ্যাকেট সিলেক্ট করুন।');
+    }
+    const cust = form ? collectV2Customer(form) : { name: '', phone: '', altPhone: '', div: '', dist: '', thana: '', addr: '', note: '' };
+    const itemSummary = items.map(it => `${it.name} (${it.size} × ${it.qty})`).join(', ');
+    const fullAddr = [cust.addr, cust.thana, cust.dist, cust.div].filter(Boolean).join(', ') || 'উল্লেখ করা হয়নি';
+    const totalText = document.getElementById('sTot')?.textContent || '৳ ২,২৭০';
+    window.trackV2MetaEvent('InitiateCheckout', { currency: 'BDT', num_items: totalQty });
+    const msg = `নতুন অর্ডার (T&C):\nনাম: ${cust.name || 'সম্মানিত ক্রেতা'}\nমোবাইল: ${cust.phone || 'উল্লেখ করা হয়নি'}\nঠিকানা: ${fullAddr}\nপ্রোডাক্ট: ${itemSummary}\nসর্বমোট: ${totalText} (COD)${cust.note ? '\nনোট: ' + cust.note : ''}`;
+    window.open(`https://wa.me/8801773355222?text=${encodeURIComponent(msg)}`, '_blank');
+  });
+
+  syncV2Summary();
 })();
