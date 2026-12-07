@@ -147,3 +147,12 @@ document.querySelectorAll('#faqList .faq-q').forEach(btn => {
     if (e.key === 'Escape') lb.style.display = 'none';
   });
 })();
+
+// 1-Tap Call Button & Live Order Toast for v2
+(function initV2Extras() {
+  const callBtn = document.createElement('a');
+  callBtn.href = 'tel:+8801773355222';
+  callBtn.style.cssText = 'position:fixed;right:20px;bottom:74px;background:#1b365d;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;z-index:150;box-shadow:0 6px 18px rgba(0,0,0,0.2);';
+  callBtn.textContent = '📞 কল করুন';
+  document.body.appendChild(callBtn);
+})();
