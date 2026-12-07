@@ -176,7 +176,10 @@ input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 8px; b
   text-decoration: line-through;
   margin-left: 4px;
   font-weight: 500;
+  white-space: nowrap;
+  display: inline-block;
 }
+.vr-info span { white-space: nowrap; }
 .sum-items-list {
   background: #ffffff;
   border: 1px solid var(--border);
